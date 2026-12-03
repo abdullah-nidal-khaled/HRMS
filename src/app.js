@@ -10,7 +10,14 @@ const allowed = (process.env.CORS_ORIGINS || "").split(",").filter(Boolean);
 app.use(helmet());
 app.use(cors({ origin: allowed.length ? allowed : false }));
 app.use(express.json({ limit: "10kb" }));
-
+app.use(
+  rateLimit({
+    windowMs: 60_000,
+    limit: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+);
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 
 app.use("/api/auth", require("./modules/auth/auth.routes"));
