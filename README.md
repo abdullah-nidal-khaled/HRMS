@@ -113,6 +113,7 @@ password hashes never selected in responses, internal errors never leaked (singl
 ## Assumptions and known limitations
 
 - Work date and timestamps are UTC.
+- HTTPS is not terminated by the app. In production it must run behind a TLS-terminating reverse proxy (e.g. Caddy or Nginx) with `NODE_ENV=production` and `PUBLIC_HOST` set; the app then trusts the proxy and redirects any plain HTTP request to HTTPS.
 - A forgotten check-out stays open until the user checks out; there is no automatic closing.
 - Tokens are not revocable individually (short TTL, plus the per-request user check covers deactivation).
 - Two concurrent moves of org units could theoretically create a cycle; a serializable transaction would be the next step.
