@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+model OrgUnit {
+  id        String   @id @default(uuid())
+  name      String
+  parentId  String?
+  parent    OrgUnit? @relation("OrgUnitTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  OrgUnit[] @relation("OrgUnitTree")
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([parentId, name])
+  @@index([parentId])
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(EMPLOYEE)
+  isActive     Boolean  @default(true)
+  orgUnitId    String?
+  orgUnit      OrgUnit? @relation(fields: [orgUnitId], references: [id], onDelete: Restrict)
+  attendances  Attendance[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([orgUnitId])
+}
+
+model Attendance {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  workDate   DateTime  @db.Date
+  checkInAt  DateTime
+  checkOutAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, workDate])
+}
+
+// Add this manually in the generated migration.sql (Prisma can't express it):
+// one open check-in per user, enforced by the database itself:
+//
+// CREATE UNIQUE INDEX "Attendance_one_open_per_user"
+//   ON "Attendance"("userId") WHERE "checkOutAt" IS NULL;
